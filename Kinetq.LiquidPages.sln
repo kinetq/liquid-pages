@@ -57,6 +57,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kinetq.LiquidPages.NetCoreS
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kinetq.LiquidPages.NetCoreServer.Sample", "src\Kinetq.LiquidPages.NetCoreServer.Sample\Kinetq.LiquidPages.NetCoreServer.Sample.csproj", "{98B08EFC-DCAC-45C3-8744-5933F81C9A9D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kinetq.LiquidPages.AspNetCore.Static", "src\Kinetq.LiquidPages.AspNetCore.Static\Kinetq.LiquidPages.AspNetCore.Static.csproj", "{C42E0DC1-01B9-49EF-B9CE-E56079B4C797}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -155,6 +157,10 @@ Global
 		{98B08EFC-DCAC-45C3-8744-5933F81C9A9D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{98B08EFC-DCAC-45C3-8744-5933F81C9A9D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{98B08EFC-DCAC-45C3-8744-5933F81C9A9D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C42E0DC1-01B9-49EF-B9CE-E56079B4C797}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C42E0DC1-01B9-49EF-B9CE-E56079B4C797}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C42E0DC1-01B9-49EF-B9CE-E56079B4C797}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C42E0DC1-01B9-49EF-B9CE-E56079B4C797}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

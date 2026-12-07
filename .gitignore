@@ -297,3 +297,5 @@ src/Kinetq.LiquidPages.Extension/LanguageServer/*
 !src/Kinetq.LiquidPages.Extension/LanguageServer/.gitkeep
 
 /liquid_results*
+
+/src/Kinetq.LiquidPages.AspNetCore.Sample/static-output

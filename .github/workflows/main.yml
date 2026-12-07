@@ -91,6 +91,13 @@ jobs:
           NUGET_KEY: ${{secrets.NUGET_API_KEY}}
           INCLUDE_SYMBOLS: true
 
+    - name: Publish Liquid AspNetCore Static Site Generation
+      uses: alirezanet/publish-nuget@v3.0.0
+      with:
+          PROJECT_FILE_PATH: src/Kinetq.LiquidPages.AspNetCore.Static/Kinetq.LiquidPages.AspNetCore.Static.csproj
+          NUGET_KEY: ${{secrets.NUGET_API_KEY}}
+          INCLUDE_SYMBOLS: true
+
     - name: Publish Liquid SimpleW Module
       uses: alirezanet/publish-nuget@v3.0.0
       with:
