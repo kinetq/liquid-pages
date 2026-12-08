@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   build:
-  
+
+    environment: production
     runs-on: windows-latest
 
     steps:
