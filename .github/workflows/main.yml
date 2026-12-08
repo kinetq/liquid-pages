@@ -66,9 +66,18 @@ jobs:
         dotnet pack src/Kinetq.LiquidPages.AspNetCore.Static/Kinetq.LiquidPages.AspNetCore.Static.csproj -c Release --no-build --include-symbols -o nupkgs
         dotnet pack src/Kinetq.LiquidPages.SimpleW/Kinetq.LiquidPages.SimpleW.csproj -c Release --no-build --include-symbols -o nupkgs
         dotnet pack src/Kinetq.LiquidPages.Templates/Kinetq.LiquidPages.Templates.csproj -c Release --no-build --include-symbols -o nupkgs
+    
+    - name: NuGet Login
+      id: login
+      uses: NuGet/login@v1
+      with:
+        user: ${{ secrets.NUGET_USER }}
 
     - name: Publish NuGet packages (trusted publishing)
-      run: dotnet nuget push nupkgs\*.nupkg --source https://api.nuget.org/v3/index.json --api-key oidc --skip-duplicate
+      run: |
+        dotnet nuget push nupkgs\*.nupkg \
+          --source https://api.nuget.org/v3/index.json \
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
 
   deploy-perf-results:
     runs-on: ubuntu-latest
