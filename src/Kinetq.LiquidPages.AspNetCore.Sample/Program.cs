@@ -10,10 +10,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddLiquidPages(typeof(Program).Assembly);
 
 builder.Services.AddSingleton<IStaticResourcesInfoProvider, LiquidPagesStaticResourcesInfoProvider>();
-builder.Services.AddSingleton<Action<LiquidPagesStaticResourcesInfoProvider>>((provider =>
+builder.Services.AddSingleton<Func<LiquidPagesStaticResourcesInfoProvider, Task>>((provider =>
 {
     var liquidRoutesManager = provider.GetRequiredService<ILiquidRoutesManager>();
-    return infoProvider =>
+    return async infoProvider =>
     {
         // OutFile paths are relative to the static-output folder so the
         // generated site works when opened directly from the file system.

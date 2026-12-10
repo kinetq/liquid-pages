@@ -5,7 +5,7 @@ namespace Kinetq.LiquidPages.AspNetCore.Static
     public class LiquidPagesStaticResourcesInfoProvider : StaticResourcesInfoProviderBase
     {
         public LiquidPagesStaticResourcesInfoProvider(
-            Action<LiquidPagesStaticResourcesInfoProvider> configure,
+            Func<LiquidPagesStaticResourcesInfoProvider, Task> configure,
             string? defaultFileName = default,
             string? defaultFileExtension = default,
             IEnumerable<string>? defaultFileExclusions = default)
@@ -15,7 +15,7 @@ namespace Kinetq.LiquidPages.AspNetCore.Static
             if (defaultFileExtension is not null) SetDefaultFileExtension(defaultFileExtension);
             if (defaultFileExclusions is not null) SetDefaultFileExclusions(defaultFileExclusions.ToArray());
 
-            configure(this);
+            configure(this).GetAwaiter().GetResult();
         }
 
         public new LiquidPagesStaticResourcesInfoProvider SetDefaultFileName(string name)
