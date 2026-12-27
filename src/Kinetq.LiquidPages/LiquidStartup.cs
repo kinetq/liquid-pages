@@ -1,9 +1,11 @@
-﻿using System.Reflection;
-using Kinetq.LiquidPages.Builders;
+﻿using Kinetq.LiquidPages.Builders;
 using Kinetq.LiquidPages.Interfaces;
 using Kinetq.LiquidPages.Models;
 using Kinetq.LiquidPages.Pages;
 using Microsoft.Extensions.FileProviders;
+using Parlot.Fluent;
+using System.Reflection;
+using System.Text;
 
 namespace Kinetq.LiquidPages;
 
@@ -15,6 +17,8 @@ public class LiquidStartup : ILiquidStartup
     private readonly ITemplateOptionsManager _templateOptionsManager;
     private readonly IEnumerable<ILiquidFilter> _liquidFilters;
     private readonly IEnumerable<LiquidPageModel> _liquidPageModels;
+    private readonly IFluidParserManager _fluidParserManager;
+    private readonly ILiquidComponentsManager _liquidComponentsManager;
 
     public LiquidStartup(
         ILiquidRoutesManager liquidRoutesManager,
@@ -22,7 +26,9 @@ public class LiquidStartup : ILiquidStartup
         ILiquidFilterManager liquidFilterManager,
         IEnumerable<LiquidPageModel> liquidPageModels,
         ILiquidRegisteredTypesManager liquidRegisteredTypesManager, 
-        ITemplateOptionsManager templateOptionsManager)
+        ITemplateOptionsManager templateOptionsManager, 
+        IFluidParserManager fluidParserManager,
+        ILiquidComponentsManager liquidComponentsManager)
     {
         _liquidRoutesManager = liquidRoutesManager;
         _liquidFilters = liquidFilters;
@@ -30,6 +36,16 @@ public class LiquidStartup : ILiquidStartup
         _liquidPageModels = liquidPageModels;
         _liquidRegisteredTypesManager = liquidRegisteredTypesManager;
         _templateOptionsManager = templateOptionsManager;
+        _fluidParserManager = fluidParserManager;
+        _liquidComponentsManager = liquidComponentsManager;
+    }
+
+    public void RegisterComponents()
+    {
+        _fluidParserManager.FluidParser.RegisterIdentifierTag("component", async (identifier, writer, encoder, context) =>
+        {
+
+        });
     }
 
     public void RegisterFileProvider(string prefix, IFileProvider fileProvider)

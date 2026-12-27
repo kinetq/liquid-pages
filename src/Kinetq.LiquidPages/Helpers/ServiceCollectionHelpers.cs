@@ -17,6 +17,7 @@ public static class ServiceCollectionHelpers
         serviceCollection.AddSingleton<ILiquidRoutesManager, LiquidRoutesManager>();
         serviceCollection.AddSingleton<IFluidParserManager, FluidParserManager>();
         serviceCollection.AddSingleton<ILiquidPartialsManager, LiquidPartialsManager>();
+        serviceCollection.AddSingleton<ILiquidComponentsManager, LiquidComponentsManager>();
         serviceCollection.AddSingleton<ILiquidTemplateManager, LiquidTemplateManager>();
         serviceCollection.AddSingleton<ITemplateOptionsManager, TemplateOptionsManager>();
         serviceCollection.AddSingleton<IRouteTree, RouteTree>();
