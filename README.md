@@ -310,8 +310,8 @@ Pass arguments directly in the `{% component %}` tag to give each component invo
 ```csharp
 public class HeroProps : ComponentProps
 {
-    public string Title { get; set; } = string.Empty;
-    public string Subtitle { get; set; } = string.Empty;
+    public string PageTitle { get; set; } = string.Empty;
+    public string SubHeading { get; set; } = string.Empty;
 }
 
 [LiquidComponent("hero", "Components/Hero.liquid")]
@@ -322,8 +322,8 @@ public class HeroComponent : LiquidComponentModel<HeroProps>
 
     public override Task OnRenderAsync(ComponentContext<HeroProps> context)
     {
-        Heading = context.Props.Title;
-        SubHeading = context.Props.Subtitle;
+        Heading = context.Props.PageTitle;
+        SubHeading = context.Props.SubHeading;
         return Task.CompletedTask;
     }
 }
@@ -338,13 +338,13 @@ Component template (`Components/Hero.liquid`):
 </section>
 ```
 
-Invoke it with named arguments — quoted strings, numbers, and identifiers (`true`/`false`) are all supported:
+Invoke it with named arguments — quoted strings, numbers, and identifiers (`true`/`false`) are all supported. **Prop names in the template tag should be `snake_case`** — a C# property `PageTitle` is passed as `page_title:`, `SubHeading` as `sub_heading:`, and so on:
 
 ```liquid
-{% component hero title: "Welcome to LiquidPages" subtitle: "Fast, composable server-side rendering for .NET." %}
+{% component hero page_title: "Welcome to LiquidPages" sub_heading: "Fast, composable server-side rendering for .NET." %}
 ```
 
-Arg names are matched to `ComponentProps` properties case-insensitively. A type conversion failure (e.g. passing `"abc"` for an `int` prop) throws a `ComponentPropsException` with a clear diagnostic message.
+Prop names are matched to `ComponentProps` properties by converting the template key back to PascalCase, so `page_title` resolves to `PageTitle`. Matching is case-insensitive, meaning `PageTitle:`, `pagetitle:`, and `page_title:` all bind to the same property. A type conversion failure (e.g. passing `"abc"` for an `int` prop) throws a `ComponentPropsException` with a clear diagnostic message.
 
 ### Accessing the HTTP request inside a component
 

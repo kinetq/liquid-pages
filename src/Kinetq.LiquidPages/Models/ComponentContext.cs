@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text;
 using Kinetq.LiquidPages.Exceptions;
 
 namespace Kinetq.LiquidPages.Models;
@@ -10,7 +11,7 @@ public class ComponentContext
 {
     /// <summary>
     /// Raw string arguments keyed by argument name, as parsed from the Liquid template tag.
-    /// For example: {% component hero title: "Hello" count: 5 %} produces {"title": "Hello", "count": "5"}.
+    /// For example: {% component hero title: "Hello" section_title: "World" %} produces {"title": "Hello", "section_title": "World"}.
     /// </summary>
     public IReadOnlyDictionary<string, string> Args { get; init; } = new Dictionary<string, string>();
 
@@ -23,8 +24,9 @@ public class ComponentContext
 
 /// <summary>
 /// Typed component context that automatically maps string args to a strongly-typed <typeparamref name="TProps"/> object.
-/// Property matching is case-insensitive. A type conversion failure throws <see cref="ComponentPropsException"/>
-/// with a clear diagnostic message.
+/// Keys are matched case-insensitively against both the property name and its snake_case equivalent, so a C# property
+/// <c>SectionTitle</c> can be passed as either <c>SectionTitle:</c> or <c>section_title:</c> in the template.
+/// A type conversion failure throws <see cref="ComponentPropsException"/> with a clear diagnostic message.
 /// </summary>
 /// <typeparam name="TProps">A <see cref="ComponentProps"/> subclass that declares the expected arguments.</typeparam>
 public sealed class ComponentContext<TProps> : ComponentContext
@@ -54,7 +56,9 @@ public sealed class ComponentContext<TProps> : ComponentContext
 
         foreach (var property in properties)
         {
-            if (!argsLookup.TryGetValue(property.Name, out var strValue))
+            // Match on PascalCase name or snake_case equivalent (e.g. SectionLabel → section_label).
+            if (!argsLookup.TryGetValue(property.Name, out var strValue) &&
+                !argsLookup.TryGetValue(ToSnakeCase(property.Name), out strValue))
                 continue;
 
             var targetType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
@@ -75,5 +79,22 @@ public sealed class ComponentContext<TProps> : ComponentContext
         }
 
         return props;
+    }
+
+    /// <summary>Converts <c>PascalCase</c> or <c>camelCase</c> to <c>snake_case</c>.</summary>
+    public static string ToSnakeCase(string name)
+    {
+        if (string.IsNullOrEmpty(name))
+            return name;
+
+        var sb = new StringBuilder(name.Length + 4);
+        for (int i = 0; i < name.Length; i++)
+        {
+            char c = name[i];
+            if (char.IsUpper(c) && i > 0)
+                sb.Append('_');
+            sb.Append(char.ToLowerInvariant(c));
+        }
+        return sb.ToString();
     }
 }

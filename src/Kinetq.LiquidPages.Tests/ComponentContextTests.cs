@@ -8,11 +8,14 @@ public class ComponentContextTests
 {
     private class TestProps : ComponentProps
     {
-        public string Name     { get; set; } = string.Empty;
-        public int    Count    { get; set; }
-        public bool   Enabled  { get; set; }
-        public decimal Price   { get; set; }
+        public string Name         { get; set; } = string.Empty;
+        public int    Count        { get; set; }
+        public bool   Enabled      { get; set; }
+        public decimal Price       { get; set; }
         public int?   OptionalCount { get; set; }
+        // multi-word property to test snake_case binding
+        public string SectionLabel { get; set; } = string.Empty;
+        public int    MaxItemCount { get; set; }
     }
 
     // --- string binding ---
@@ -150,5 +153,56 @@ public class ComponentContextTests
         var args = new Dictionary<string, string> { ["Count"] = "bad" };
         var act = () => new ComponentContext<TestProps>(args);
         act.Should().NotThrow();
+    }
+
+    // --- snake_case key matching ---
+
+    [Fact]
+    public void Props_ShouldBindProperty_WhenKeyIsSnakeCase()
+    {
+        var ctx = new ComponentContext<TestProps>(new Dictionary<string, string> { ["section_label"] = "My Section" });
+        ctx.Props.SectionLabel.Should().Be("My Section");
+    }
+
+    [Fact]
+    public void Props_ShouldBindIntProperty_WhenKeyIsSnakeCase()
+    {
+        var ctx = new ComponentContext<TestProps>(new Dictionary<string, string> { ["max_item_count"] = "10" });
+        ctx.Props.MaxItemCount.Should().Be(10);
+    }
+
+    [Fact]
+    public void Props_ShouldPreferExactKeyOverSnakeCaseKey_WhenBothPresent()
+    {
+        // When the template passes both, the case-insensitive exact match wins.
+        var args = new Dictionary<string, string>
+        {
+            ["SectionLabel"]  = "Exact",
+            ["section_label"] = "Snake"
+        };
+        var ctx = new ComponentContext<TestProps>(args);
+        ctx.Props.SectionLabel.Should().Be("Exact");
+    }
+
+    [Fact]
+    public void Props_SnakeCaseKey_ShouldThrow_ComponentPropsException_WhenCastFails()
+    {
+        var ctx = new ComponentContext<TestProps>(new Dictionary<string, string> { ["max_item_count"] = "not-a-number" });
+        var act = () => ctx.Props;
+        act.Should().Throw<ComponentPropsException>()
+           .WithMessage("*MaxItemCount*not-a-number*Int32*");
+    }
+
+    // --- ToSnakeCase helper ---
+
+    [Theory]
+    [InlineData("SectionLabel",  "section_label")]
+    [InlineData("MaxItemCount",  "max_item_count")]
+    [InlineData("Title",         "title")]
+    [InlineData("MyProp",        "my_prop")]
+    [InlineData("HTMLParser",    "h_t_m_l_parser")]   // consecutive caps each get underscore
+    public void ToSnakeCase_ShouldConvertCorrectly(string input, string expected)
+    {
+        ComponentContext<TestProps>.ToSnakeCase(input).Should().Be(expected);
     }
 }

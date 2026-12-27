@@ -5,7 +5,7 @@ namespace Kinetq.LiquidPages.EmbedIO.Sample.Components;
 
 public class SummaryCardsProps : ComponentProps
 {
-    public string Label { get; set; } = string.Empty;
+    public string SectionLabel { get; set; } = string.Empty;
 }
 
 public class StatCard
@@ -22,7 +22,7 @@ public class SummaryCards : LiquidComponentModel<SummaryCardsProps>
 
     public override Task OnRenderAsync(ComponentContext<SummaryCardsProps> context)
     {
-        SectionLabel = context.Props.Label;
+        SectionLabel = context.Props.SectionLabel;
         Cards =
         [
             new StatCard { Label = "Requests/sec", Value = "18,420" },
