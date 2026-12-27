@@ -49,8 +49,14 @@ public class LiquidStartup : ILiquidStartup
         _serviceScopeFactory = serviceScopeFactory;
     }
 
-    public void RegisterComponents()
+    public void RegisterComponents() => RegisterComponents(_ => { });
+
+    public void RegisterComponents(Action<LiquidComponentsOptionsBuilder> buildOptionsAction)
     {
+        var optionsBuilder = new LiquidComponentsOptionsBuilder();
+        buildOptionsAction(optionsBuilder);
+        var options = optionsBuilder.Build();
+
         foreach (var componentModel in _liquidComponentModels)
         {
             var componentType = componentModel.GetType();
@@ -62,7 +68,8 @@ public class LiquidStartup : ILiquidStartup
             {
                 ComponentName = attr.ComponentName,
                 LiquidTemplatePath = attr.TemplatePath,
-                ComponentModelType = componentType
+                ComponentModelType = componentType,
+                DisableTemplateCache = options.DisableTemplateCache
             });
 
             _liquidRegisteredTypesManager.RegisterType(componentType);
@@ -120,9 +127,18 @@ public class LiquidStartup : ILiquidStartup
 
                 component.TemplateOptions ??= _templateOptionsManager.GetTemplateOptions("/");
 
+                // Use a LiquidRoute stub so the renderer's DisableTemplateCache logic is applied.
+                var componentRoute = new LiquidRoute
+                {
+                    RouteTemplate = $"__component__{component.ComponentName}",
+                    LiquidTemplatePath = component.LiquidTemplatePath,
+                    TemplateOptions = component.TemplateOptions,
+                    DisableTemplateCache = component.DisableTemplateCache
+                };
+
                 var htmlRenderer = scope.ServiceProvider.GetRequiredService<IHtmlRenderer>();
                 var renderModel = new RenderModel { ViewModel = componentInstance };
-                string? html = await htmlRenderer.RenderHtml("/", component.LiquidTemplatePath, renderModel);
+                string? html = await htmlRenderer.RenderHtml(renderModel, componentRoute);
 
                 if (!string.IsNullOrEmpty(html))
                     await writer.WriteAsync(html);
