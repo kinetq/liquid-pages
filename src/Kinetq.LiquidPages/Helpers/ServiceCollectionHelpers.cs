@@ -35,6 +35,15 @@ public static class ServiceCollectionHelpers
             serviceCollection.AddTransient(type);
         }
 
+        IEnumerable<Type> liquidComponentModels = allTypes
+            .Where(t => t is { IsClass: true, IsAbstract: false } && t.IsSubclassOf(typeof(LiquidComponentModel)));
+
+        foreach (Type type in liquidComponentModels)
+        {
+            serviceCollection.AddTransient(typeof(LiquidComponentModel), type);
+            serviceCollection.AddTransient(type);
+        }
+
         return serviceCollection;
     }
 }
