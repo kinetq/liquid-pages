@@ -13,6 +13,12 @@ public class ComponentContext
     /// For example: {% component hero title: "Hello" count: 5 %} produces {"title": "Hello", "count": "5"}.
     /// </summary>
     public IReadOnlyDictionary<string, string> Args { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// The HTTP request that triggered the page render containing this component.
+    /// Populated automatically; null only when the component is rendered outside of a normal page request.
+    /// </summary>
+    public LiquidRequestModel? Request { get; set; }
 }
 
 /// <summary>

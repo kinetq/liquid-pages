@@ -28,7 +28,8 @@ public class LiquidResponseMiddleware : ILiquidResponseMiddleware
 
     public async Task<string?> HandleRequestAsync(LiquidRequestModel request, ILiquidResponseBuilder responseBuilder)
     {
-        var renderModel = new RenderModel();
+        using var requestScope = _serviceScopeFactory.CreateScope();
+        var renderModel = new RenderModel { ServiceProvider = requestScope.ServiceProvider };
 
         if (request.ErrorStatusCode.HasValue)
         {
@@ -123,12 +124,12 @@ public class LiquidResponseMiddleware : ILiquidResponseMiddleware
         {
             if (liquidRoute.PageModelType != null)
             {
-                using var scope = _serviceScopeFactory.CreateScope();
-                request.LiquidPageModel = (LiquidPageModel?)scope.ServiceProvider.GetService(liquidRoute.PageModelType);
+                request.LiquidPageModel = (LiquidPageModel?)renderModel.ServiceProvider?.GetService(liquidRoute.PageModelType);
                 request.LiquidPageModel!.ResponseBuilder = responseBuilder;
             }
             
             renderModel.ViewModel = await liquidRoute.Execute(request);
+            renderModel.Request = request;
         }
         catch (HttpRequestException ex)
         {

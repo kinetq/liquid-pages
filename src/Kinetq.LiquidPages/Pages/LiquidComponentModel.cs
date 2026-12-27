@@ -49,7 +49,7 @@ public abstract class LiquidComponentModel<TProps> : LiquidComponentModel
     /// Do not override this method; override <see cref="OnRenderAsync(ComponentContext{TProps})"/> instead.
     /// </summary>
     public sealed override Task OnRenderAsync(ComponentContext context)
-        => OnRenderAsync(new ComponentContext<TProps>(context.Args));
+        => OnRenderAsync(new ComponentContext<TProps>(context.Args) { Request = context.Request });
 
     /// <summary>
     /// Called before the component template is rendered.

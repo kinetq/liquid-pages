@@ -118,14 +118,20 @@ public class LiquidStartup : ILiquidStartup
 
                 var componentContext = new ComponentContext
                 {
-                    Args = statement.Args
+                    Args    = statement.Args,
+                    Request = context.GetValue("__liquid_request").ToObjectValue() as LiquidRequestModel
                 };
 
-                using var scope = _serviceScopeFactory.CreateScope();
-                var componentInstance = (LiquidComponentModel)scope.ServiceProvider.GetRequiredService(component.ComponentModelType);
+                // Reuse the request-scoped IServiceProvider when available to avoid allocating
+                // a new IServiceScope per component invocation.
+                var requestSp = context.GetValue("__service_provider").ToObjectValue() as IServiceProvider;
+                using var fallbackScope = requestSp == null ? _serviceScopeFactory.CreateScope() : null;
+                var sp = requestSp ?? fallbackScope!.ServiceProvider;
+
+                var componentInstance = (LiquidComponentModel)sp.GetRequiredService(component.ComponentModelType);
                 await componentInstance.OnRenderAsync(componentContext);
 
-                var htmlRenderer = scope.ServiceProvider.GetRequiredService<IHtmlRenderer>();
+                var htmlRenderer = sp.GetRequiredService<IHtmlRenderer>();
                 var renderModel = new RenderModel { ViewModel = componentInstance };
                 string? html = await htmlRenderer.RenderHtml(renderModel, component);
 

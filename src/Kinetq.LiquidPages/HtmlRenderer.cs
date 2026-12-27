@@ -97,6 +97,10 @@ public class HtmlRenderer : IHtmlRenderer
         }
 
         var templateContext = new TemplateContext(renderModel, liquidRoute.TemplateOptions);
+        if (renderModel.Request != null)
+            templateContext.SetValue("__liquid_request", (object)renderModel.Request);
+        if (renderModel.ServiceProvider != null)
+            templateContext.SetValue("__service_provider", (object)renderModel.ServiceProvider);
         return await cachedTemplate.RenderAsync(templateContext);
     }
 
@@ -167,6 +171,10 @@ public class HtmlRenderer : IHtmlRenderer
         }
 
         var templateContext = new TemplateContext(renderModel, liquidRoute.TemplateOptions);
+        if (renderModel.Request != null)
+            templateContext.SetValue("__liquid_request", (object)renderModel.Request);
+        if (renderModel.ServiceProvider != null)
+            templateContext.SetValue("__service_provider", (object)renderModel.ServiceProvider);
         await cachedTemplate.RenderAsync(streamWriter, HtmlEncoder.Default, templateContext);
     }
 }

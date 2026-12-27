@@ -28,15 +28,21 @@ public class BenchmarkTable : LiquidComponentModel<BenchmarkTableProps>
 
         string[] endpoints = ["GET /", "GET /products", "GET /search", "GET /cart", "POST /checkout", "GET /api/items"];
 
-        Rows = endpoints
+        var rows = endpoints
             .Select((endpoint, i) => new BenchmarkRow
             {
                 Endpoint  = endpoint,
                 Rps       = (9000 + i) * 2,
                 P95       = (18 + i + 1) * 3,
                 ErrorRate = $"0.{i + 1}%"
-            })
-            .ToList<BenchmarkRow>();
+            });
+
+        Rows = context.Request?.QueryParams?["sort"] switch
+        {
+            "rps" => rows.OrderByDescending(r => r.Rps).ToList<BenchmarkRow>(),
+            "p95" => rows.OrderBy(r => r.P95).ToList<BenchmarkRow>(),
+            _     => rows.ToList<BenchmarkRow>()
+        };
 
         return Task.CompletedTask;
     }
