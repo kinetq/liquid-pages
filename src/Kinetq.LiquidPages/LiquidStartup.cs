@@ -1,11 +1,14 @@
-﻿using Kinetq.LiquidPages.Builders;
+﻿using Fluid;
+using Fluid.Ast;
+using Kinetq.LiquidPages.Builders;
 using Kinetq.LiquidPages.Interfaces;
 using Kinetq.LiquidPages.Models;
 using Kinetq.LiquidPages.Pages;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Parlot.Fluent;
+using System.Globalization;
 using System.Reflection;
-using System.Text;
 
 namespace Kinetq.LiquidPages;
 
@@ -17,35 +20,115 @@ public class LiquidStartup : ILiquidStartup
     private readonly ITemplateOptionsManager _templateOptionsManager;
     private readonly IEnumerable<ILiquidFilter> _liquidFilters;
     private readonly IEnumerable<LiquidPageModel> _liquidPageModels;
+    private readonly IEnumerable<LiquidComponentModel> _liquidComponentModels;
     private readonly IFluidParserManager _fluidParserManager;
     private readonly ILiquidComponentsManager _liquidComponentsManager;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
 
     public LiquidStartup(
         ILiquidRoutesManager liquidRoutesManager,
         IEnumerable<ILiquidFilter> liquidFilters,
         ILiquidFilterManager liquidFilterManager,
         IEnumerable<LiquidPageModel> liquidPageModels,
-        ILiquidRegisteredTypesManager liquidRegisteredTypesManager, 
-        ITemplateOptionsManager templateOptionsManager, 
+        IEnumerable<LiquidComponentModel> liquidComponentModels,
+        ILiquidRegisteredTypesManager liquidRegisteredTypesManager,
+        ITemplateOptionsManager templateOptionsManager,
         IFluidParserManager fluidParserManager,
-        ILiquidComponentsManager liquidComponentsManager)
+        ILiquidComponentsManager liquidComponentsManager,
+        IServiceScopeFactory serviceScopeFactory)
     {
         _liquidRoutesManager = liquidRoutesManager;
         _liquidFilters = liquidFilters;
         _liquidFilterManager = liquidFilterManager;
         _liquidPageModels = liquidPageModels;
+        _liquidComponentModels = liquidComponentModels;
         _liquidRegisteredTypesManager = liquidRegisteredTypesManager;
         _templateOptionsManager = templateOptionsManager;
         _fluidParserManager = fluidParserManager;
         _liquidComponentsManager = liquidComponentsManager;
+        _serviceScopeFactory = serviceScopeFactory;
     }
 
     public void RegisterComponents()
     {
-        _fluidParserManager.FluidParser.RegisterIdentifierTag("component", async (identifier, writer, encoder, context) =>
+        foreach (var componentModel in _liquidComponentModels)
         {
+            var componentType = componentModel.GetType();
+            var attr = componentType.GetCustomAttribute<LiquidComponentAttribute>();
+            if (attr == null)
+                continue;
 
-        });
+            _liquidComponentsManager.RegisterComponent(attr.ComponentName, new LiquidComponent
+            {
+                ComponentName = attr.ComponentName,
+                LiquidTemplatePath = attr.TemplatePath,
+                ComponentModelType = componentType
+            });
+
+            _liquidRegisteredTypesManager.RegisterType(componentType);
+
+            var baseProperties = typeof(LiquidComponentModel).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            var derivedProperties = componentType.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            var additionalProperties = derivedProperties.Where(p => !baseProperties.Any(bp => bp.Name == p.Name));
+
+            var processedTypes = new HashSet<Type>();
+            foreach (var property in additionalProperties)
+                RegisterTypeRecursively(property.PropertyType, processedTypes);
+        }
+
+        // Build a Parlot parser for: {% component name [key: value ...] %}
+        // Arg values support quoted strings, decimals, and identifiers (e.g. true/false).
+        var argValueParser =
+            Terms.String().Then(ts => ts.ToString())
+            .Or(Terms.Decimal().Then(d => d.ToString(CultureInfo.InvariantCulture)))
+            .Or(Terms.Identifier().Then(id => id.ToString()));
+
+        var argParser =
+            Terms.Identifier()
+            .AndSkip(Terms.Char(':'))
+            .And(argValueParser)
+            .Then(kv => (Key: kv.Item1.ToString(), Value: kv.Item2));
+
+        var componentNameParser =
+            Terms.String().Then(ts => ts.ToString())
+            .Or(Terms.Identifier().Then(id => id.ToString()));
+
+        var componentStatementParser =
+            componentNameParser
+            .And(Parsers.ZeroOrMany(argParser))
+            .Then(result => new ComponentTagStatement(
+                result.Item1,
+                result.Item2.ToDictionary(kv => kv.Key, kv => kv.Value)));
+
+        _fluidParserManager.FluidParser.RegisterParserTag(
+            "component",
+            componentStatementParser,
+            async (statement, writer, encoder, context) =>
+            {
+                var component = _liquidComponentsManager.GetComponent(statement.ComponentName);
+                if (component == null)
+                    return Completion.Normal;
+
+                var componentContext = new ComponentContext
+                {
+                    Args = statement.Args
+                };
+
+                using var scope = _serviceScopeFactory.CreateScope();
+                var componentInstance = (LiquidComponentModel)scope.ServiceProvider.GetRequiredService(component.ComponentModelType);
+                await componentInstance.OnRenderAsync(componentContext);
+
+                component.TemplateOptions ??= _templateOptionsManager.GetTemplateOptions("/");
+
+                var htmlRenderer = scope.ServiceProvider.GetRequiredService<IHtmlRenderer>();
+                var renderModel = new RenderModel { ViewModel = componentInstance };
+                string? html = await htmlRenderer.RenderHtml("/", component.LiquidTemplatePath, renderModel);
+
+                if (!string.IsNullOrEmpty(html))
+                    await writer.WriteAsync(html);
+
+                return Completion.Normal;
+            });
     }
 
     public void RegisterFileProvider(string prefix, IFileProvider fileProvider)
@@ -215,3 +298,6 @@ public class LiquidStartup : ILiquidStartup
         }
     }
 }
+
+/// <summary>Parsed data from a {% component name [key: value ...] %} tag.</summary>
+internal record ComponentTagStatement(string ComponentName, Dictionary<string, string> Args);

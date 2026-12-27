@@ -9,4 +9,5 @@ public interface ILiquidStartup
     void RegisterPageModels();
     void RegisterPageModels(Action<LiquidPagesOptionsBuilder> buildOptionsAction);
     void RegisterFileProvider(string prefix, IFileProvider fileProvider);
+    void RegisterComponents();
 }

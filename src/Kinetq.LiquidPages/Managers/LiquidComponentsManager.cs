@@ -12,23 +12,14 @@ public class LiquidComponentsManager : ILiquidComponentsManager
 
     public IDictionary<string, LiquidComponent> Components => _components.Value;
 
-    public void RegisterTemplate(string key, LiquidComponent component)
+    public void RegisterComponent(string key, LiquidComponent component)
     {
-        if (!Components.TryGetValue(key, out var value))
-        {
-            _components.Value[key] = component;
-        }
+        _components.Value.TryAdd(key, component);
     }
 
-    public LiquidComponent GetComponent(string key)
+    public LiquidComponent? GetComponent(string key)
     {
-        if (Components.TryGetValue(key, out var component))
-        {
-            return component;
-        }
-
-        component = new LiquidComponent();
-        Components.Add(key, component);
+        _components.Value.TryGetValue(key, out var component);
         return component;
     }
 }

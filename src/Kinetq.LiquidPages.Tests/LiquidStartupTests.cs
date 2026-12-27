@@ -2,6 +2,7 @@
 using Fluid;
 using Fluid.Values;
 using Kinetq.LiquidPages.Interfaces;
+using Kinetq.LiquidPages.Managers;
 using Kinetq.LiquidPages.Models;
 using Kinetq.LiquidPages.Pages;
 using Kinetq.LiquidPages.Tests.Pages;
@@ -23,6 +24,7 @@ public class LiquidStartupTests
     private readonly Mock<ILiquidRegisteredTypesManager> _liquidRegisteredTypesManagerMock;
     private readonly ServiceProvider _serviceProvider;
     private readonly Mock<IEnumerable<LiquidPageModel>> _liquidPageModelsMock;
+    private readonly Mock<IEnumerable<LiquidComponentModel>> _liquidComponentModelsMock;
 
     public LiquidStartupTests()
     {
@@ -31,7 +33,12 @@ public class LiquidStartupTests
         _templateOptionsManagerMock = new Mock<ITemplateOptionsManager>();
         _liquidFiltersMock = new Mock<IEnumerable<ILiquidFilter>>();
         _liquidPageModelsMock = new Mock<IEnumerable<LiquidPageModel>>();
+        _liquidComponentModelsMock = new Mock<IEnumerable<LiquidComponentModel>>();
         _liquidRegisteredTypesManagerMock = new Mock<ILiquidRegisteredTypesManager>();
+
+        _liquidComponentModelsMock
+            .Setup(c => c.GetEnumerator())
+            .Returns(new List<LiquidComponentModel>().GetEnumerator());
 
         var serviceCollection = new ServiceCollection();
         _serviceProvider = serviceCollection
@@ -40,7 +47,10 @@ public class LiquidStartupTests
             .AddSingleton(_templateOptionsManagerMock.Object)
             .AddSingleton(_liquidFiltersMock.Object)
             .AddSingleton(_liquidPageModelsMock.Object)
+            .AddSingleton(_liquidComponentModelsMock.Object)
             .AddSingleton(_liquidRegisteredTypesManagerMock.Object)
+            .AddSingleton<IFluidParserManager, FluidParserManager>()
+            .AddSingleton<ILiquidComponentsManager, LiquidComponentsManager>()
             .AddScoped<ILiquidStartup, LiquidStartup>()
             .AddLogging(builder => builder.AddConsole())
             .BuildServiceProvider();
