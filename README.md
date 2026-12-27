@@ -26,6 +26,13 @@ LiquidPages is an open-source C# library that brings a Razor Pages–style MVVM 
     - [SimpleW middleware](#simplew-middleware)
     - [GenHTTP middleware](#genhttp-middleware)
     - [EmbedIO middleware](#embedio-middleware)
+- [Components](#components)
+  - [1. Register components at startup](#1-register-components-at-startup)
+  - [2. Create a component model](#2-create-a-component-model)
+  - [3. Create the component template](#3-create-the-component-template)
+  - [4. Use the component in a Liquid template](#4-use-the-component-in-a-liquid-template)
+  - [Typed props](#typed-props)
+  - [Accessing the HTTP request inside a component](#accessing-the-http-request-inside-a-component)
 - [Visual Studio Extension](#visual-studio-extension)
   - [Without the extension](#without-the-extension)
 - [Performance](#performance)
@@ -240,6 +247,128 @@ webServer.WithModule(new LiquidWebModule("/", routesManager)
 ```
 
 For other web servers, call `HandleRequestAsync` on `ILiquidResponseMiddleware` from within your own request handler.
+
+## Components
+
+Components are reusable, self-contained pieces of UI — think of them as the component equivalent of a page model. Each component has its own C# model class, Liquid template, and optional strongly-typed props. They are rendered via the `{% component %}` Liquid tag and can be nested inside any page template.
+
+### 1. Register components at startup
+
+Call `RegisterComponents()` **after** `RegisterPageModels()` and **before** `RegisterFileProvider()`:
+
+```csharp
+startup.RegisterPageModels();
+startup.RegisterComponents();
+
+startup.RegisterFileProvider("/", new EmbeddedFileProvider(typeof(Program).Assembly));
+```
+
+### 2. Create a component model
+
+Decorate your class with `[LiquidComponent]`, providing a component name (used in the Liquid tag) and a template path. Inherit from `LiquidComponentModel` and implement `OnRenderAsync` to populate properties before the template is rendered:
+
+```csharp
+[LiquidComponent("greeting", "Components/Greeting.liquid")]
+public class GreetingComponent : LiquidComponentModel
+{
+    public string Message { get; set; } = string.Empty;
+
+    public override Task OnRenderAsync(ComponentContext context)
+    {
+        Message = "Hello from a component!";
+        return Task.CompletedTask;
+    }
+}
+```
+
+### 3. Create the component template
+
+Public properties on the component model are exposed in the template via `view_model` (in snake_case):
+
+```liquid
+<div class="greeting">
+    <p>{{ view_model.message }}</p>
+</div>
+```
+
+### 4. Use the component in a Liquid template
+
+Invoke the component anywhere in a page (or another component) template using the `{% component %}` tag followed by the component name:
+
+```liquid
+{% capture page_content %}
+    {% component greeting %}
+{% endcapture %}
+
+{% include 'Layouts/default.liquid' %}
+```
+
+### Typed props
+
+Pass arguments directly in the `{% component %}` tag to give each component invocation its own data. Define a `ComponentProps` subclass, then inherit from `LiquidComponentModel<TProps>` to receive the args as strongly-typed properties:
+
+```csharp
+public class HeroProps : ComponentProps
+{
+    public string Title { get; set; } = string.Empty;
+    public string Subtitle { get; set; } = string.Empty;
+}
+
+[LiquidComponent("hero", "Components/Hero.liquid")]
+public class HeroComponent : LiquidComponentModel<HeroProps>
+{
+    public string Heading { get; set; } = string.Empty;
+    public string SubHeading { get; set; } = string.Empty;
+
+    public override Task OnRenderAsync(ComponentContext<HeroProps> context)
+    {
+        Heading = context.Props.Title;
+        SubHeading = context.Props.Subtitle;
+        return Task.CompletedTask;
+    }
+}
+```
+
+Component template (`Components/Hero.liquid`):
+
+```liquid
+<section class="hero">
+    <h1>{{ view_model.heading }}</h1>
+    <p>{{ view_model.sub_heading }}</p>
+</section>
+```
+
+Invoke it with named arguments — quoted strings, numbers, and identifiers (`true`/`false`) are all supported:
+
+```liquid
+{% component hero title: "Welcome to LiquidPages" subtitle: "Fast, composable server-side rendering for .NET." %}
+```
+
+Arg names are matched to `ComponentProps` properties case-insensitively. A type conversion failure (e.g. passing `"abc"` for an `int` prop) throws a `ComponentPropsException` with a clear diagnostic message.
+
+### Accessing the HTTP request inside a component
+
+`ComponentContext.Request` exposes the `LiquidRequestModel` for the page that triggered the render. Use it to read query parameters, route values, headers, or the request body:
+
+```csharp
+[LiquidComponent("product_list", "Components/ProductList.liquid")]
+public class ProductListComponent : LiquidComponentModel
+{
+    public IList<string> Products { get; set; } = [];
+    public string SortOrder { get; set; } = "asc";
+
+    public override Task OnRenderAsync(ComponentContext context)
+    {
+        SortOrder = context.Request?.QueryParams?["sort"] ?? "asc";
+
+        Products = SortOrder == "desc"
+            ? ["Widget C", "Widget B", "Widget A"]
+            : ["Widget A", "Widget B", "Widget C"];
+
+        return Task.CompletedTask;
+    }
+}
+```
 
 ## Visual Studio Extension
 
