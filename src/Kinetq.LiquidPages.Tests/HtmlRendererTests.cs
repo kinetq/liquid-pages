@@ -1,4 +1,5 @@
-﻿using Fluid;
+﻿using FluentAssertions;
+using Fluid;
 using Fluid.Values;
 using Kinetq.LiquidPages.Interfaces;
 using Kinetq.LiquidPages.Managers;
@@ -12,6 +13,7 @@ namespace Kinetq.LiquidPages.Tests;
 public class HtmlRendererTests : IAsyncLifetime
 {
     private IHtmlRenderer _htmlRenderer;
+    private ILiquidTemplateManager _liquidTemplateManager;
     private TemplateOptions _postsTemplateOptions;
     private IFileProvider _embeddedFileProvider;
     private IFileProvider _physicalFileProvider;
@@ -56,6 +58,7 @@ public class HtmlRendererTests : IAsyncLifetime
 
         var serviceProvider = serviceCollection.BuildServiceProvider();
         _htmlRenderer = serviceProvider.GetRequiredService<IHtmlRenderer>();
+        _liquidTemplateManager = serviceProvider.GetRequiredService<ILiquidTemplateManager>();
 
         return Task.CompletedTask;
     }
@@ -74,6 +77,7 @@ public class HtmlRendererTests : IAsyncLifetime
         options.MemberAccessStrategy.Register(typeof(RenderViewModel));
         options.MemberAccessStrategy.Register(typeof(Page));
         options.MemberAccessStrategy.Register(typeof(Post));
+        options.MemberAccessStrategy.Register(typeof(ComponentViewModel));
 
         return options;
     }
@@ -269,10 +273,85 @@ public class HtmlRendererTests : IAsyncLifetime
         Assert.Equal(2, postCount);
     }
 
+    // --- RenderHtml(RenderModel, LiquidComponent) ---
+
+    [Fact]
+    public async Task RenderHtml_LiquidComponent_ReturnsRenderedHtml_WhenTemplateExists()
+    {
+        var component = new LiquidComponent
+        {
+            ComponentName      = "test-component",
+            LiquidTemplatePath = "component.liquid",
+            ComponentModelType = typeof(ComponentViewModel),
+            TemplateOptions    = CreateTemplateOptions(_physicalFileProvider)
+        };
+        var renderModel = new RenderModel { ViewModel = new ComponentViewModel { Heading = "Component Works!" } };
+
+        string? html = await _htmlRenderer.RenderHtml(renderModel, component);
+
+        Assert.NotNull(html);
+        Assert.Contains("Component Works!", html);
+    }
+
+    [Fact]
+    public async Task RenderHtml_LiquidComponent_ReturnsNull_WhenTemplateNotFound()
+    {
+        var component = new LiquidComponent
+        {
+            ComponentName      = "missing-component",
+            LiquidTemplatePath = "nonexistent-component.liquid",
+            ComponentModelType = typeof(ComponentViewModel),
+            TemplateOptions    = CreateTemplateOptions(_physicalFileProvider)
+        };
+
+        string? html = await _htmlRenderer.RenderHtml(new RenderModel(), component);
+
+        Assert.Null(html);
+    }
+
+    [Fact]
+    public async Task RenderHtml_LiquidComponent_CachesTemplate_WhenDisableTemplateCacheIsFalse()
+    {
+        var component = new LiquidComponent
+        {
+            ComponentName        = "cached-component",
+            LiquidTemplatePath   = "component.liquid",
+            ComponentModelType   = typeof(ComponentViewModel),
+            TemplateOptions      = CreateTemplateOptions(_physicalFileProvider),
+            DisableTemplateCache = false
+        };
+
+        await _htmlRenderer.RenderHtml(new RenderModel { ViewModel = new ComponentViewModel() }, component);
+
+        Assert.True(_liquidTemplateManager.FluidTemplates.ContainsKey("cached-component-component.liquid"));
+    }
+
+    [Fact]
+    public async Task RenderHtml_LiquidComponent_DoesNotCacheTemplate_WhenDisableTemplateCacheIsTrue()
+    {
+        var component = new LiquidComponent
+        {
+            ComponentName        = "uncached-component",
+            LiquidTemplatePath   = "component.liquid",
+            ComponentModelType   = typeof(ComponentViewModel),
+            TemplateOptions      = CreateTemplateOptions(_physicalFileProvider),
+            DisableTemplateCache = true
+        };
+
+        await _htmlRenderer.RenderHtml(new RenderModel { ViewModel = new ComponentViewModel() }, component);
+
+        Assert.False(_liquidTemplateManager.FluidTemplates.ContainsKey("uncached-component-component.liquid"));
+    }
+
     public Task DisposeAsync()
     {
         return Task.CompletedTask;
     }
+}
+
+public class ComponentViewModel
+{
+    public string Heading { get; set; } = string.Empty;
 }
 
 public class RenderViewModel

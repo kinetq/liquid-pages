@@ -125,20 +125,9 @@ public class LiquidStartup : ILiquidStartup
                 var componentInstance = (LiquidComponentModel)scope.ServiceProvider.GetRequiredService(component.ComponentModelType);
                 await componentInstance.OnRenderAsync(componentContext);
 
-                component.TemplateOptions ??= _templateOptionsManager.GetTemplateOptions("/");
-
-                // Use a LiquidRoute stub so the renderer's DisableTemplateCache logic is applied.
-                var componentRoute = new LiquidRoute
-                {
-                    RouteTemplate = $"__component__{component.ComponentName}",
-                    LiquidTemplatePath = component.LiquidTemplatePath,
-                    TemplateOptions = component.TemplateOptions,
-                    DisableTemplateCache = component.DisableTemplateCache
-                };
-
                 var htmlRenderer = scope.ServiceProvider.GetRequiredService<IHtmlRenderer>();
                 var renderModel = new RenderModel { ViewModel = componentInstance };
-                string? html = await htmlRenderer.RenderHtml(renderModel, componentRoute);
+                string? html = await htmlRenderer.RenderHtml(renderModel, component);
 
                 if (!string.IsNullOrEmpty(html))
                     await writer.WriteAsync(html);

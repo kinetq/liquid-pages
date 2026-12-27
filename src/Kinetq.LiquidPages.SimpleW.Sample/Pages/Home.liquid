@@ -1,7 +1,7 @@
 ﻿﻿{% capture page_content %}
-	{% include 'Components/Hero.liquid' %}
-	{% include 'Components/SummaryCards.liquid' %}
-	{% include 'Components/BenchmarkTable.liquid' %}
+	{% component hero title: "Build Faster with LiquidPages" subtitle: "Composable, server-side rendering for .NET with reusable components." %}
+	{% component summary_cards label: "Performance Metrics" %}
+	{% component benchmark_table caption: "Benchmark Matrix" %}
 {% endcapture %}
 
 {% include 'Layouts/default.liquid' %}

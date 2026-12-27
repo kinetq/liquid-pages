@@ -3,10 +3,6 @@ using Kinetq.LiquidPages.Pages;
 
 namespace Kinetq.LiquidPages.AspNetCore.Sample.Pages;
 
-/// <summary>
-/// Liquid page model for Home.
-/// This class is the code-behind for Home.liquid
-/// </summary>
 [LiquidPage("/", "Pages/Home.liquid")]
 public class HomeModel : LiquidPageModel
 {
@@ -17,7 +13,7 @@ public class HomeModel : LiquidPageModel
         _logger = logger;
     }
 
-    public string Title { get; set; } = "Welcome to Home";
+    public string Title { get; set; } = "LiquidPages Components Demo";
 
     public override Task OnGetAsync(LiquidRequestModel request)
     {

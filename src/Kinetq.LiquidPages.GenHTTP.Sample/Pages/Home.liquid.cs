@@ -4,10 +4,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Kinetq.LiquidPages.GenHTTP.Sample.Pages;
 
-/// <summary>
-/// Liquid page model for Home.
-/// This class is the code-behind for Home.liquid
-/// </summary>
 [LiquidPage("/", "Pages/Home.liquid")]
 public class HomeModel : LiquidPageModel
 {
@@ -18,13 +14,10 @@ public class HomeModel : LiquidPageModel
         _logger = logger;
     }
 
-    public string Title { get; set; } = "Welcome to Home";
+    public string Title { get; set; } = "LiquidPages Components Demo";
 
     public override Task OnGetAsync(LiquidRequestModel request)
     {
-        // Initialize your model properties here
-        // This method is called when the page is requested
-
         return Task.CompletedTask;
     }
 }

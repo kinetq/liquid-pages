@@ -1,10 +1,11 @@
-{% assign cards = "Requests/sec:18420,Avg Latency:23ms,P95:71ms,Error Rate:0.14%" | split: "," %}
 <section class="cards">
-{% for card in cards %}
-	{% assign parts = card | split: ":" %}
+{% if view_model.section_label != "" %}
+	<h2>{{ view_model.section_label }}</h2>
+{% endif %}
+{% for card in view_model.cards %}
 	<article class="card">
-		<h3>{{ parts[0] }}</h3>
-		<p>{{ parts[1] }}</p>
+		<h3>{{ card.label }}</h3>
+		<p>{{ card.value }}</p>
 	</article>
 {% endfor %}
 </section>

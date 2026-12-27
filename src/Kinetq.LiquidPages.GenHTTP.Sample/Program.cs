@@ -23,6 +23,7 @@ namespace Kinetq.LiquidPages.GenHTTP.Sample
             var startup = serviceProvider.GetService<ILiquidStartup>();
 
             startup.RegisterPageModels();
+            startup.RegisterComponents();
             startup.RegisterFileProvider("/", new EmbeddedFileProvider(typeof(Program).Assembly));
 
             var middleware = serviceProvider.GetRequiredService<ILiquidResponseMiddleware>();

@@ -34,6 +34,7 @@ namespace Kinetq.LiquidPages.SimpleW.Sample
             var liquidStartup = container.GetRequiredService<ILiquidStartup>();
 
             liquidStartup.RegisterPageModels();
+            liquidStartup.RegisterComponents();
             liquidStartup.RegisterFileProvider("/", new EmbeddedFileProvider(typeof(Program).Assembly));
 
             server.UseStaticFilesModule(options =>

@@ -100,6 +100,41 @@ public class HtmlRenderer : IHtmlRenderer
         return await cachedTemplate.RenderAsync(templateContext);
     }
 
+    public async Task<string?> RenderHtml(RenderModel renderModel, LiquidComponent component)
+    {
+        component.TemplateOptions ??= _templateOptionsManager.GetTemplateOptions("/");
+        string liquidTemplateCacheKey = $"{component.ComponentName}-{component.LiquidTemplatePath}";
+
+        _liquidTemplateManager.FluidTemplates.TryGetValue(liquidTemplateCacheKey, out var cachedTemplate);
+        if (cachedTemplate == null)
+        {
+            var parser = _fluidParserManager.FluidParser;
+            var fileInfo = component.TemplateOptions.FileProvider.GetFileInfo(component.LiquidTemplatePath);
+            if (!fileInfo.Exists)
+            {
+                return null;
+            }
+
+            string liquidTemplate = await fileInfo.GetFileContents();
+            if (parser.TryParse(liquidTemplate, out IFluidTemplate template, out string error))
+            {
+                if (!string.IsNullOrEmpty(error))
+                {
+                    throw new LiquidSyntaxException(error);
+                }
+
+                cachedTemplate = template;
+                if (!component.DisableTemplateCache)
+                {
+                    _liquidTemplateManager.RegisterTemplate(liquidTemplateCacheKey, cachedTemplate);
+                }
+            }
+        }
+
+        var templateContext = new TemplateContext(renderModel, component.TemplateOptions);
+        return await cachedTemplate.RenderAsync(templateContext);
+    }
+
     public async Task RenderHtml(RenderModel renderModel, LiquidRoute liquidRoute, TextWriter streamWriter)
     {
         liquidRoute.TemplateOptions ??= _templateOptionsManager.GetTemplateOptions(liquidRoute.RouteTemplate);

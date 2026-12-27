@@ -42,6 +42,9 @@
     <EmbeddedResource Include="Templates\malformed.liquid">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
+    <EmbeddedResource Include="Templates\component.liquid">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
     <EmbeddedResource Include="Templates\index.liquid">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>

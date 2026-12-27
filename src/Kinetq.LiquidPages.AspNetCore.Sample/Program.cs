@@ -29,6 +29,7 @@ using (var scope = app.Services.CreateScope())
 {
     var startup = scope.ServiceProvider.GetRequiredService<ILiquidStartup>();
     startup.RegisterPageModels();
+    startup.RegisterComponents();
 
     startup.RegisterFileProvider("/", new EmbeddedFileProvider(typeof(Program).Assembly));
 }

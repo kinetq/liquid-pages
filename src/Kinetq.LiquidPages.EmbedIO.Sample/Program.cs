@@ -20,6 +20,7 @@ namespace Kinetq.LiquidPages.EmbedIO.Sample
             var startup = serviceProvider.GetService<ILiquidStartup>();
 
             startup.RegisterPageModels();
+            startup.RegisterComponents();
             startup.RegisterFileProvider("/", new EmbeddedFileProvider(typeof(Program).Assembly));
 
             var webServer = new WebServer("http://*:5662");
